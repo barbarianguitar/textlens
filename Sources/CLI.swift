@@ -303,6 +303,10 @@ enum CommandLineTool {
             let escaped = MarkdownRenderer.render("<script>alert(1)</script>", fontSize: 14)
             check("Markdown 原始 HTML 转义", escaped.contains("&lt;script&gt;")
                   && !escaped.contains("<script>alert"))
+            let mathHTML = MarkdownRenderer.render("行内 $E=mc^2$ 与 $x_i^2$", fontSize: 14)
+            check("Markdown 公式保护", mathHTML.contains("$E=mc^2$")
+                  && mathHTML.contains("$x_i^2$") && !mathHTML.contains("<em>"))
+            check("KaTeX 资源已打包", MarkdownMathAssets.shared.isAvailable)
         }
 
         // Rope core: balanced text, line lookup, edits.

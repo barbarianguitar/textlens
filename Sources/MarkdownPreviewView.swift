@@ -10,7 +10,7 @@ struct MarkdownPreviewView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.setValue(false, forKey: "drawsBackground")
@@ -18,9 +18,9 @@ struct MarkdownPreviewView: NSViewRepresentable {
         context.coordinator.lastMarkdown = markdown
         context.coordinator.lastFontSize = fontSize
         context.coordinator.lastBaseURL = baseURL
-        let html = MarkdownRenderer.embeddingLocalImages(
-            MarkdownRenderer.render(markdown, fontSize: fontSize), baseURL: baseURL)
-        webView.loadHTMLString(html, baseURL: baseURL)
+        let html = MarkdownMathAssets.inject(into: MarkdownRenderer.embeddingLocalImages(
+            MarkdownRenderer.render(markdown, fontSize: fontSize), baseURL: baseURL))
+        webView.loadHTMLString(html, baseURL: MarkdownMathAssets.shared.baseURL ?? baseURL)
         return webView
     }
 
@@ -32,9 +32,9 @@ struct MarkdownPreviewView: NSViewRepresentable {
         context.coordinator.lastMarkdown = markdown
         context.coordinator.lastFontSize = fontSize
         context.coordinator.lastBaseURL = baseURL
-        let html = MarkdownRenderer.embeddingLocalImages(
-            MarkdownRenderer.render(markdown, fontSize: fontSize), baseURL: baseURL)
-        webView.loadHTMLString(html, baseURL: baseURL)
+        let html = MarkdownMathAssets.inject(into: MarkdownRenderer.embeddingLocalImages(
+            MarkdownRenderer.render(markdown, fontSize: fontSize), baseURL: baseURL))
+        webView.loadHTMLString(html, baseURL: MarkdownMathAssets.shared.baseURL ?? baseURL)
     }
 
     @MainActor

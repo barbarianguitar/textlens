@@ -17,9 +17,9 @@ macOS 上遇到 `.weird`、`.mystery`、`.gbk`、`.noext` 这类文件时，系�
 
 ## 下载
 
-- [下载 TextLens 1.1.0 DMG](https://github.com/barbarianguitar/textlens/blob/main/dist/TextLens-1.1.0.dmg)（打开页面后点 Download）
-- 直链：https://github.com/barbarianguitar/textlens/raw/main/dist/TextLens-1.1.0.dmg
-- SHA-256：`473f9e13a3886888b5171ef8225c706c93a69a1cee0cc7ceef378b15485d431c`
+- [下载 TextLens 1.1.1 DMG](https://github.com/barbarianguitar/textlens/blob/main/dist/TextLens-1.1.1.dmg)（打开页面后点 Download）
+- 直链：https://github.com/barbarianguitar/textlens/raw/main/dist/TextLens-1.1.1.dmg
+- SHA-256：50eb0c2b07c7ef9a81ba25b463a01a4c8ec8c26c01427c6e1bf6551f499f2cd0
 
 这是本地 ad-hoc 签名的 arm64 构建；首次打开如被 Gatekeeper 拦截，请右键“打开”。
 
@@ -33,7 +33,7 @@ macOS 上遇到 `.weird`、`.mystery`、`.gbk`、`.noext` 这类文件时，系�
 - **搜索与跳转**：搜索默认覆盖整个文件，也可限定当前窗口或手动指定行范围；跳转到行时会先加载目标窗口，再进行第二次滚动并选中目标行，避免只停在片段开头。
 - **容错解码**：个别坏字节不再导致整个文件打不开；能显示的部分继续显示，异常字节会被跳过/替换并明确标记为只读，可再切换编码尝试修复。
 - **原生编辑体验**：标签页、行号、当前行高亮、查找/替换、撤销、自动换行、不可见字符、字号缩放。
-- **Markdown 预览**：Markdown 文档可在“源码 / 预览”间切换；预览支持标题、强调、列表、任务列表、引用、代码块、表格、链接和本地图片。原始 HTML 会被转义，默认不执行 JavaScript。
+- **Markdown 预览**：Markdown 文档可在“源码 / 预览”间切换；预览支持标题、强调、列表、任务列表、引用、代码块、表格、链接、本地图片和 LaTeX 公式（KaTeX）。原始 HTML 会被转义；只执行随 App 打包的 KaTeX 脚本，不加载远程脚本。
 - **常见语法高亮**：Swift、Python、JavaScript/TypeScript、JSON、HTML/XML、CSS、Markdown、YAML、TOML、INI、Shell、SQL、C/C++、Rust、Go、Java、Kotlin、FORTRAN 77/90 等。FORTRAN 77 支持固定格式的 `C` / `*` 首列注释，FORTRAN 90 使用自由格式 `!` 注释。
 - **保真保存**：默认保留原编码、BOM、CRLF/LF；另存为时可使用当前选择的编码与换行。
 - **安全保护**：窗口关闭、退出、关闭标签页时提示未保存内容；检测磁盘文件被外部修改。
@@ -42,7 +42,7 @@ macOS 上遇到 `.weird`、`.mystery`、`.gbk`、`.noext` 这类文件时，系�
 
 ![Swift 语法高亮](docs/editor.jpg)
 
-Markdown 文档可以在源码和渲染预览之间切换：
+Markdown 文档可以在源码和渲染预览之间切换，支持行内和显示 LaTeX 公式：
 
 ![Markdown 预览](docs/markdown-preview.jpg)
 
@@ -62,7 +62,7 @@ FORTRAN 90 自由格式与 FORTRAN 77 固定格式分别使用独立的语法配
 
 ## 使用
 
-发布包是 `TextLens-1.1.0.dmg`，打开后把 `TextLens.app` 拖入 Applications。当前包为 Apple Silicon（arm64）构建；Intel Mac 请按下方“构建”一节本地编译。
+发布包是 `TextLens-1.1.1.dmg`，打开后把 `TextLens.app` 拖入 Applications。当前包为 Apple Silicon（arm64）构建；Intel Mac 请按下方“构建”一节本地编译。
 
 ### 直接运行
 
@@ -100,7 +100,7 @@ xattr -dr com.apple.quarantine TextLens.app
 ./TextLens.app/Contents/MacOS/TextLens --selftest
 ```
 
-当前覆盖 64 个检测/编码/大文件/Markdown 用例。
+当前覆盖 66 个检测/编码/大文件/Markdown/公式用例。
 
 ## 快捷键
 
@@ -192,6 +192,8 @@ textlens/
 - 约 4–32 MB 的可编辑大文件仍会关闭语法高亮和词数统计，保留编辑/保存能力。
 - Markdown 预览目前用于普通编辑模式；超过 32 MB 的 Markdown 使用窗口模式，不提供整篇渲染。
 - Markdown 中的本地图片首次预览时，macOS 可能请求访问图片所在文件夹；预览不会执行 Markdown 中的原始 HTML。
+- 公式支持 `$...$`、`$$...$$`、`\(...\)`、`\[...\]`；公式在代码块和行内代码中不会渲染。
+- Markdown 公式使用随 App 打包的 KaTeX 0.16.22（MIT），不访问网络；许可证见 `Resources/katex/LICENSE`。
 - 个别字节无法按选定编码解码时，文件会以只读方式打开并显示已解码部分，而不是报错；可尝试切换编码修复。
 - 二进制文件不提供编辑；图片/PDF/Office 等使用系统 QuickLook，具体能力取决于系统插件。
 - 无扩展名的文本无法可靠判断具体编程语言时，会作为“纯文本”打开。
@@ -232,7 +234,7 @@ textlens/
 - 分页读取、上下文读取与行索引回归
 
 ```text
-结果：64 通过，0 失败
+结果：66 通过，0 失败
 ```
 
 另外手动验证了 40 MB 文件连续窗口、滚动边界换窗并保持原可见行、跳转到文件尾部、搜索并定位尾行、窗口编辑/保存、当前窗口范围搜索，以及 10 MB 文件的编辑与保存。

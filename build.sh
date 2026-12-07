@@ -29,6 +29,9 @@ swiftc \
 
 cp Resources/Info.plist "$APP_BUNDLE/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+if [ -d Resources/katex ]; then
+  cp -R Resources/katex "$APP_BUNDLE/Contents/Resources/katex"
+fi
 printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
 
 # Ad-hoc signature is enough for a locally built app and makes Finder integration reliable.

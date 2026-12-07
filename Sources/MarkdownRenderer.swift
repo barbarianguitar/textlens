@@ -336,10 +336,67 @@ enum MarkdownRenderer {
 
     private static func renderInline(_ text: String) -> String {
         var codeSpans: [String] = []
+        var mathSpans: [String] = []
         var protected = ""
         let chars = Array(text)
         var i = 0
+        func mathToken(_ html: String) -> String {
+            let token = "\u{E002}\(mathSpans.count)\u{E003}"
+            mathSpans.append(html)
+            return token
+        }
         while i < chars.count {
+            // Protect LaTeX math from Markdown emphasis/link processing. The
+            // delimiters are restored afterwards for KaTeX's auto-render.
+            if chars[i] == "\\", i + 1 < chars.count,
+               chars[i + 1] == "[" || chars[i + 1] == "(" {
+                let closeChar: Character = chars[i + 1] == "[" ? "]" : ")"
+                var j = i + 2
+                var found = -1
+                while j + 1 < chars.count {
+                    if chars[j] == "\\", chars[j + 1] == closeChar {
+                        found = j
+                        break
+                    }
+                    j += 1
+                }
+                if found >= 0 {
+                    let content = String(chars[(i + 2)..<found])
+                    let open = chars[i + 1] == "[" ? "\\[" : "\\("
+                    let close = chars[i + 1] == "[" ? "\\]" : "\\)"
+                    protected += mathToken(open + escape(content) + close)
+                    i = found + 2
+                    continue
+                }
+            }
+            if chars[i] == "$" {
+                if i + 1 < chars.count, chars[i + 1] == "$" {
+                    var j = i + 2
+                    var found = -1
+                    while j + 1 < chars.count {
+                        if chars[j] == "$", chars[j + 1] == "$" {
+                            found = j
+                            break
+                        }
+                        j += 1
+                    }
+                    if found >= 0 {
+                        let content = String(chars[(i + 2)..<found])
+                        protected += mathToken("$$" + escape(content) + "$$")
+                        i = found + 2
+                        continue
+                    }
+                } else if i + 2 < chars.count,
+                          !chars[i + 1].isWhitespace,
+                          let close = findInlineDollar(chars, from: i + 1) {
+                    let content = String(chars[(i + 1)..<close])
+                    if !content.isEmpty, !content.hasSuffix("\n") {
+                        protected += mathToken("$" + escape(content) + "$")
+                        i = close + 1
+                        continue
+                    }
+                }
+            }
             if chars[i] == "`" {
                 var count = 1
                 while i + count < chars.count, chars[i + count] == "`" { count += 1 }
@@ -398,7 +455,26 @@ enum MarkdownRenderer {
         for (idx, code) in codeSpans.enumerated() {
             result = result.replacingOccurrences(of: "\u{E000}\(idx)\u{E001}", with: code)
         }
+        for (idx, math) in mathSpans.enumerated() {
+            result = result.replacingOccurrences(of: "\u{E002}\(idx)\u{E003}", with: math)
+        }
         return result
+    }
+
+    private static func findInlineDollar(_ chars: [Character], from start: Int) -> Int? {
+        var i = start
+        while i < chars.count {
+            if chars[i] == "\\" {
+                i += 2
+                continue
+            }
+            if chars[i] == "$" {
+                if i > start, !chars[i - 1].isWhitespace { return i }
+                return nil
+            }
+            i += 1
+        }
+        return nil
     }
 
     private static func replace(pattern: String, in text: String,
