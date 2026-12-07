@@ -640,9 +640,13 @@ enum FileCatalog {
             }
             return byID[id]
         }
-        if name.hasPrefix("readme.") { return byID["plain"] }
-        if name.hasPrefix("license.") { return byID["plain"] }
         let ext = url.pathExtension
+        if name.hasPrefix("readme.") || name.hasPrefix("license.") {
+            // Prefer a real known extension: README.md is Markdown, while
+            // README.txt / README without an extension stay plain text.
+            if let format = format(forExtension: ext) { return format }
+            return byID["plain"]
+        }
         if let format = format(forExtension: ext) { return format }
         if ext.isEmpty, name.hasPrefix(".") {
             return FileFormat(id: "dotfile", name: "配置文件", category: .config,

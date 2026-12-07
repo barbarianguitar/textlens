@@ -69,6 +69,7 @@ final class TextFile: ObservableObject, Identifiable {
     @Published var ropeSession: RopeEditorSession?
     @Published var externalChange = false
     @Published var isMissingOnDisk = false
+    @Published var showMarkdownPreview = false
 
     private(set) var rawData: Data?
     private var lastKnownModification: Date?
@@ -99,6 +100,9 @@ final class TextFile: ObservableObject, Identifiable {
     var isTextFile: Bool { probe?.isText ?? true }
     var isPagedMode: Bool { largeSession != nil || ropeSession != nil }
     var isRopeMode: Bool { ropeSession != nil }
+    var isMarkdownDocument: Bool {
+        format.id == "markdown" || syntax == .markdown
+    }
     var syntax: SyntaxLanguage { syntaxOverride ?? format.syntax }
     var extensionLabel: String {
         guard let ext = url?.pathExtension, !ext.isEmpty else { return "无扩展名" }

@@ -367,13 +367,21 @@ struct DocumentPane: View {
             Color.clear
         case .ready:
             if document.isTextFile {
-                CodeEditorView(
-                    document: document,
-                    wrapLines: store.wrapLines,
-                    showInvisibles: store.showInvisibles,
-                    fontSize: store.fontSize,
-                    isEditable: document.isEditable
-                )
+                if document.isMarkdownDocument && document.showMarkdownPreview {
+                    MarkdownPreviewView(
+                        markdown: document.text,
+                        baseURL: document.url?.deletingLastPathComponent(),
+                        fontSize: store.fontSize
+                    )
+                } else {
+                    CodeEditorView(
+                        document: document,
+                        wrapLines: store.wrapLines,
+                        showInvisibles: store.showInvisibles,
+                        fontSize: store.fontSize,
+                        isEditable: document.isEditable
+                    )
+                }
             } else if let url = document.url {
                 QuickLookPane(url: url, document: document)
                     .id(url)
@@ -428,6 +436,17 @@ struct DocumentHeader: View {
             }
 
             Spacer(minLength: 12)
+
+            if document.isMarkdownDocument && !document.isPagedMode && document.loadState == .ready {
+                Picker("", selection: $document.showMarkdownPreview) {
+                    Text("源码").tag(false)
+                    Text("预览").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 112)
+                .help("切换 Markdown 源码和渲染预览")
+            }
 
             HStack(spacing: 10) {
                 if document.isDirty {
@@ -492,8 +511,13 @@ struct StatusBar: View {
     var body: some View {
         HStack(spacing: 12) {
             if document.isTextFile {
-                Text("Ln \(document.cursorLine), Col \(document.cursorColumn)")
-                    .monospacedDigit()
+                if document.isMarkdownDocument && document.showMarkdownPreview {
+                    Label("Markdown 预览", systemImage: "eye")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Ln \(document.cursorLine), Col \(document.cursorColumn)")
+                        .monospacedDigit()
+                }
                 if document.selectionLength > 0 {
                     Text("\(document.selectionLength) 选中")
                         .foregroundStyle(.secondary)

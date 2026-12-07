@@ -24,6 +24,7 @@ swiftc \
   -framework Quartz \
   -framework QuickLookUI \
   -framework UniformTypeIdentifiers \
+  -framework WebKit \
   -liconv
 
 cp Resources/Info.plist "$APP_BUNDLE/Contents/Info.plist"

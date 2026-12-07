@@ -281,6 +281,30 @@ enum CommandLineTool {
             check("坏字节周围文本仍可读取", loaded.text.contains("结尾仍然可以读取"), loaded.text.suffix(80).description)
         }
 
+        // Optional Markdown preview renderer.
+        do {
+            let source = """
+            # 标题
+
+            **粗体** 和 `let x = 1`
+
+            - 第一项
+            - 第二项
+
+            | 名称 | 值 |
+            | --- | --- |
+            | A | 1 |
+            """
+            let html = MarkdownRenderer.render(source, fontSize: 14)
+            check("Markdown 标题与强调", html.contains("<h1>标题</h1>")
+                  && html.contains("<strong>粗体</strong>"))
+            check("Markdown 代码/列表/表格", html.contains("<code>let x = 1</code>")
+                  && html.contains("<ul>") && html.contains("<table>"))
+            let escaped = MarkdownRenderer.render("<script>alert(1)</script>", fontSize: 14)
+            check("Markdown 原始 HTML 转义", escaped.contains("&lt;script&gt;")
+                  && !escaped.contains("<script>alert"))
+        }
+
         // Rope core: balanced text, line lookup, edits.
         do {
             var rope = TextRope("alpha\nbeta\ngamma\n")
