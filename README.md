@@ -19,7 +19,7 @@ macOS 上遇到 `.weird`、`.mystery`、`.gbk`、`.noext` 这类文件时，系�
 
 - [下载 TextLens 1.1.2 DMG](https://github.com/barbarianguitar/textlens/blob/main/dist/TextLens-1.1.2.dmg)（打开页面后点 Download）
 - 直链：https://github.com/barbarianguitar/textlens/raw/main/dist/TextLens-1.1.2.dmg
-- SHA-256：50eb0c2b07c7ef9a81ba25b463a01a4c8ec8c26c01427c6e1bf6551f499f2cd0
+- SHA-256：1f1888c9175efa727d0367455c62178e329959317954950bec99a16cabb0e453
 
 这是本地 ad-hoc 签名的 arm64 构建；首次打开如被 Gatekeeper 拦截，请右键“打开”。
 
