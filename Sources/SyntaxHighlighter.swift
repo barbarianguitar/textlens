@@ -368,30 +368,113 @@ final class SyntaxHighlighter {
     // MARK: Special languages
 
     /// FORTRAN 77 fixed-form comments live in column 1 (`C`, `c`, `*`).
-    /// Start from the generic free-form rules, then paint those fixed-form
-    /// comment lines last so they override any keyword/string colouring.
+    /// Both forms use `!` for trailing comments. Comments are located first by
+    /// a small quote-aware scanner, so an apostrophe inside `! don't` can never
+    /// open a string that bleeds into the next line.
     private func applyFortran77(storage: NSTextStorage, text: String, range: NSRange) {
-        applyGeneric(storage: storage, text: text, range: range)
-        applyFortranTokens(storage: storage, text: text, range: range)
-        paint(pattern: "(?mi)^[Cc*].*$", options: [],
-              attributes: [.foregroundColor: CodePalette.comment],
-              text: text, range: range, excluding: [], storage: storage)
+        applyFortran(storage: storage, text: text, range: range,
+                     profile: profile(for: .fortran77), fixedForm: true)
     }
 
     private func applyFortran90(storage: NSTextStorage, text: String, range: NSRange) {
-        applyGeneric(storage: storage, text: text, range: range)
-        applyFortranTokens(storage: storage, text: text, range: range)
+        applyFortran(storage: storage, text: text, range: range,
+                     profile: profile(for: .fortran90), fixedForm: false)
     }
 
-    /// Common Fortran spellings that the generic C-style tokenizer does not know:
-    /// `.TRUE.` / `.AND.` logical literals and operators, plus D-exponent reals.
-    private func applyFortranTokens(storage: NSTextStorage, text: String, range: NSRange) {
+    private func applyFortran(storage: NSTextStorage, text: String, range: NSRange,
+                              profile p: Profile, fixedForm: Bool) {
+        let comments = fortranCommentRanges(in: text, range: range, fixedForm: fixedForm)
+        for comment in comments {
+            storage.addAttribute(.foregroundColor, value: CodePalette.comment, range: comment)
+        }
+
+        var stringRanges: [NSRange] = []
+        for pattern in p.stringPatterns {
+            paint(pattern: pattern, options: [],
+                  attributes: [.foregroundColor: CodePalette.string],
+                  text: text, range: range, excluding: [comments],
+                  storage: storage, collect: &stringRanges)
+        }
+        stringRanges = merge(stringRanges)
+        let protected = [comments, stringRanges]
+
+        if !p.keywords.isEmpty {
+            paint(pattern: keywordPattern(p.keywords),
+                  options: [.caseInsensitive],
+                  attributes: [.foregroundColor: CodePalette.keyword],
+                  text: text, range: range, excluding: protected, storage: storage)
+        }
+        if !p.types.isEmpty {
+            paint(pattern: keywordPattern(p.types),
+                  options: [.caseInsensitive],
+                  attributes: [.foregroundColor: CodePalette.type],
+                  text: text, range: range, excluding: protected, storage: storage)
+        }
+        paint(pattern: "\\b(?:0[xX][0-9A-Fa-f_]+|0[bB][01_]+|\\d[\\d_]*(?:\\.[\\d_]+)?(?:[eE][+-]?\\d+)?)\\b",
+              options: [], attributes: [.foregroundColor: CodePalette.number],
+              text: text, range: range, excluding: protected, storage: storage)
+
+        // Common Fortran spellings that the generic C-style tokenizer does not know:
+        // .TRUE. / .AND. logical literals and operators, plus D-exponent reals.
         paint(pattern: "(?i)\\.(?:TRUE|FALSE|AND|OR|NOT|EQ|NE|LT|LE|GT|GE|EQV|NEQV)\\.",
               options: [], attributes: [.foregroundColor: CodePalette.keyword],
-              text: text, range: range, excluding: [], storage: storage)
+              text: text, range: range, excluding: protected, storage: storage)
         paint(pattern: "\\b\\d+(?:\\.\\d*)?[dD][+-]?\\d+\\b",
               options: [], attributes: [.foregroundColor: CodePalette.number],
-              text: text, range: range, excluding: [], storage: storage)
+              text: text, range: range, excluding: protected, storage: storage)
+    }
+
+    /// Returns comment ranges for Fortran. The scanner knows about quoted
+    /// strings, doubled quotes, fixed-form column-1 comments, and `!` comments.
+    private func fortranCommentRanges(in text: String, range: NSRange,
+                                      fixedForm: Bool) -> [NSRange] {
+        let ns = text as NSString
+        var ranges: [NSRange] = []
+        var lineStart = 0
+        while lineStart < ns.length {
+            let lineRange = ns.lineRange(for: NSRange(location: lineStart, length: 0))
+            let line = ns.substring(with: lineRange)
+            let lineLength = line.utf16.count
+            let contentLength = line.hasSuffix("\n") ? lineLength - 1 : lineLength
+            if contentLength > 0 {
+                let chars = Array(line)
+                if fixedForm, let first = chars.first,
+                   first == "C" || first == "c" || first == "*" {
+                    ranges.append(lineRange)
+                } else {
+                    var quote: Character?
+                    var offset = 0
+                    var i = 0
+                    var commentStart: Int?
+                    while i < chars.count, offset < contentLength {
+                        let ch = chars[i]
+                        if let active = quote {
+                            if ch == active {
+                                if i + 1 < chars.count, chars[i + 1] == active {
+                                    i += 2
+                                    offset += 2
+                                    continue
+                                }
+                                quote = nil
+                            }
+                        } else if ch == "'" || ch == "\"" {
+                            quote = ch
+                        } else if ch == "!" {
+                            commentStart = offset
+                            break
+                        }
+                        i += 1
+                        offset += ch.utf16.count
+                    }
+                    if let commentStart {
+                        ranges.append(NSRange(location: lineRange.location + commentStart,
+                                              length: max(0, contentLength - commentStart)))
+                    }
+                }
+            }
+            lineStart = NSMaxRange(lineRange)
+        }
+        return merge(ranges)
     }
 
     private func applyJSON(storage: NSTextStorage, text: String, range: NSRange, allowComments: Bool) {

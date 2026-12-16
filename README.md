@@ -17,8 +17,8 @@ macOS 上遇到 `.weird`、`.mystery`、`.gbk`、`.noext` 这类文件时，系�
 
 ## 下载
 
-- [下载 TextLens 1.1.1 DMG](https://github.com/barbarianguitar/textlens/blob/main/dist/TextLens-1.1.1.dmg)（打开页面后点 Download）
-- 直链：https://github.com/barbarianguitar/textlens/raw/main/dist/TextLens-1.1.1.dmg
+- [下载 TextLens 1.1.2 DMG](https://github.com/barbarianguitar/textlens/blob/main/dist/TextLens-1.1.2.dmg)（打开页面后点 Download）
+- 直链：https://github.com/barbarianguitar/textlens/raw/main/dist/TextLens-1.1.2.dmg
 - SHA-256：50eb0c2b07c7ef9a81ba25b463a01a4c8ec8c26c01427c6e1bf6551f499f2cd0
 
 这是本地 ad-hoc 签名的 arm64 构建；首次打开如被 Gatekeeper 拦截，请右键“打开”。
@@ -62,7 +62,7 @@ FORTRAN 90 自由格式与 FORTRAN 77 固定格式分别使用独立的语法配
 
 ## 使用
 
-发布包是 `TextLens-1.1.1.dmg`，打开后把 `TextLens.app` 拖入 Applications。当前包为 Apple Silicon（arm64）构建；Intel Mac 请按下方“构建”一节本地编译。
+发布包是 `TextLens-1.1.2.dmg`，打开后把 `TextLens.app` 拖入 Applications。当前包为 Apple Silicon（arm64）构建；Intel Mac 请按下方“构建”一节本地编译。
 
 ### 直接运行
 
@@ -193,6 +193,7 @@ textlens/
 - Markdown 预览目前用于普通编辑模式；超过 32 MB 的 Markdown 使用窗口模式，不提供整篇渲染。
 - Markdown 中的本地图片首次预览时，macOS 可能请求访问图片所在文件夹；预览不会执行 Markdown 中的原始 HTML。
 - 公式支持 `$...$`、`$$...$$`、`\(...\)`、`\[...\]`；公式在代码块和行内代码中不会渲染。
+- Fortran 高亮会先识别注释再识别字符串，注释中的 `don't` / `it's` 不会把后续代码误判为字符串；Fortran 77 的 `C` / `*` 固定格式注释同样适用。
 - Markdown 公式使用随 App 打包的 KaTeX 0.16.22（MIT），不访问网络；许可证见 `Resources/katex/LICENSE`。
 - 个别字节无法按选定编码解码时，文件会以只读方式打开并显示已解码部分，而不是报错；可尝试切换编码修复。
 - 二进制文件不提供编辑；图片/PDF/Office 等使用系统 QuickLook，具体能力取决于系统插件。
